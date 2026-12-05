@@ -6,6 +6,25 @@ ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
 RewriteEngine On
 
+# One canonical host and scheme: https://www.medilog.co.uk
+# Both conditions must hold, so this cannot loop behind Hostinger's proxy.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://www.medilog.co.uk%{REQUEST_URI} [L,R=301]
+
+RewriteCond %{HTTP_HOST} !^www\.medilog\.co\.uk$ [NC]
+RewriteRule ^ https://www.medilog.co.uk%{REQUEST_URI} [L,R=301]
+
+# /index.html -> /
+# THE_REQUEST only matches what the browser actually asked for, so the
+# internal rewrite further down never triggers these redirects.
+RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
+RewriteRule ^ / [L,R=301]
+
+# /faq.html -> /faq, /post/name.html -> /post/name
+RewriteCond %{THE_REQUEST} \s/+(.+?)\.html[\s?] [NC]
+RewriteRule ^ /%1 [L,R=301]
+
 # /faq/ -> /faq
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.+)/$ /$1 [R=301,L]
